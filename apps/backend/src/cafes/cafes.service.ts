@@ -79,6 +79,7 @@ export class CafesService {
           params: {
             categories: 'catering.cafe',
             filter: `circle:${lng},${lat},${radius}`,
+            bias: `proximity:${lng},${lat}`,
             limit: 20,
             apiKey,
           },
