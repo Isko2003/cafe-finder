@@ -1,21 +1,23 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { Contact } from './contact';
 
 describe('Contact', () => {
-  let component: Contact;
-  let fixture: ComponentFixture<Contact>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Contact],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(Contact);
-    component = fixture.componentInstance;
+  async function render(): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(Contact);
     await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('links to the project issue tracker', async () => {
+    const link = (await render()).querySelector('a');
+
+    expect(link?.getAttribute('href')).toBe('https://github.com/Isko2003/cafe-finder/issues');
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('has no form or email link', async () => {
+    const element = await render();
+
+    expect(element.querySelector('form')).toBeNull();
+    expect(element.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 });

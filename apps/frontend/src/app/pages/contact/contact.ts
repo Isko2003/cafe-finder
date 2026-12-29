@@ -1,19 +1,10 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-contact',
   standalone: true,
-  imports: [FormsModule],
   templateUrl: './contact.html',
 })
 export class Contact {
-  protected readonly name = signal('');
-  protected readonly email = signal('');
-  protected readonly message = signal('');
-  protected readonly sent = signal(false);
-
-  submit(): void {
-    this.sent.set(true);
-  }
+  protected readonly issuesUrl = 'https://github.com/Isko2003/cafe-finder/issues';
 }
