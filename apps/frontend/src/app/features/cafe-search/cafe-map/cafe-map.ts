@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Cafe } from '../../../core/cafes/cafe.model';
+import { buildPopupContent } from './popup-content';
 
 declare const maplibregl: any;
 @Component({
@@ -95,7 +96,7 @@ export class CafeMap implements AfterViewInit {
     this.cafeMarkers = [];
 
     for (const cafe of cafes) {
-      const popup = new maplibregl.Popup({ offset: 20 }).setHTML(this.buildPopupHtml(cafe));
+      const popup = new maplibregl.Popup({ offset: 20 }).setDOMContent(buildPopupContent(cafe));
 
       const marker = new maplibregl.Marker({ color: '#8a2e3b' })
         .setLngLat([cafe.lng, cafe.lat])
@@ -104,24 +105,5 @@ export class CafeMap implements AfterViewInit {
 
       this.cafeMarkers.push({ cafe, marker });
     }
-  }
-
-  private buildPopupHtml(cafe: Cafe): string {
-    const escape = (value: string) =>
-      value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-    const website = cafe.website
-      ? `<a href="${escape(cafe.website)}" target="_blank" rel="noopener" style="color:#c17817;font-weight:600;">Vebsayt</a>`
-      : '';
-    const phone = cafe.phone ? `<div style="margin-top:2px;">${escape(cafe.phone)}</div>` : '';
-
-    return `
-      <div style="min-width:180px;font-family:Manrope,sans-serif;">
-        <strong style="font-family:Petrona,serif;font-size:15px;">${escape(cafe.name)}</strong>
-        <div style="font-size:12px;color:#4a4136;margin:4px 0;">${escape(cafe.address)}</div>
-        ${phone}
-        ${website}
-      </div>
-    `;
   }
 }
