@@ -1,6 +1,12 @@
 <div class="flex min-h-screen flex-col bg-paper">
+  <a
+    href="#main"
+    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-night focus:px-4 focus:py-2 focus:text-paper"
+    (click)="$event.preventDefault(); main.focus()"
+    >Məzmuna keç</a
+  >
   <app-header />
-  <main class="flex-1">
+  <main #main id="main" tabindex="-1" class="flex-1">
     <router-outlet />
   </main>
   <app-footer />
