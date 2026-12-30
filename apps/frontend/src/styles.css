@@ -11,9 +11,9 @@
   --color-ink: #201a14;
   --color-ink-soft: #4a4136;
 
-  --color-copper: #c17817;
+  --color-copper: #97590c;
   --color-copper-soft: #e3a94c;
-  --color-copper-deep: #97590c;
+  --color-copper-deep: #7c4809;
 
   --color-pomegranate: #8a2e3b;
   --color-pomegranate-soft: #b0505d;
@@ -38,6 +38,10 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-copper);
   outline-offset: 2px;
+}
+
+.bg-night :focus-visible {
+  outline-color: var(--color-copper-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
