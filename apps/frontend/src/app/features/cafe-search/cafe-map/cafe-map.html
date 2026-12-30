@@ -1,1 +1,10 @@
 <div #mapContainer class="h-full w-full"></div>
+
+@if (loadFailed()) {
+  <div
+    role="status"
+    class="absolute inset-0 flex items-center justify-center bg-paper-soft px-6 text-center font-body text-sm text-ink-soft"
+  >
+    Xəritə yüklənmədi. Kafe siyahısı işləməyə davam edir.
+  </div>
+}
