@@ -4,13 +4,16 @@ import { CafesService } from './cafes.service';
 
 describe('CafesController', () => {
   const findNearby = jest.fn();
+  const findById = jest.fn();
   const controller = new CafesController({
     findNearby,
+    findById,
   } as unknown as CafesService);
 
   beforeEach(() => {
     findNearby.mockReset();
     findNearby.mockResolvedValue([]);
+    findById.mockReset();
   });
 
   it('passes parsed numbers to the service', async () => {
@@ -36,5 +39,18 @@ describe('CafesController', () => {
       BadRequestException,
     );
     expect(findNearby).not.toHaveBeenCalled();
+  });
+
+  it('looks up a cafe by id', async () => {
+    await controller.getById('51ab09');
+
+    expect(findById).toHaveBeenCalledWith('51ab09');
+  });
+
+  it('rejects a malformed id', async () => {
+    await expect(controller.getById('../secret')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(findById).not.toHaveBeenCalled();
   });
 });

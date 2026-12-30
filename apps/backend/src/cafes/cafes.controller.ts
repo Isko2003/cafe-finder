@@ -1,9 +1,16 @@
-import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Query,
+} from '@nestjs/common';
 import { CafesService } from './cafes.service';
 
 const MIN_RADIUS_METRES = 100;
 const MAX_RADIUS_METRES = 20_000;
 const DEFAULT_RADIUS_METRES = 1500;
+const PLACE_ID_PATTERN = /^[0-9a-f]{1,400}$/i;
 
 @Controller('cafes')
 export class CafesController {
@@ -20,6 +27,15 @@ export class CafesController {
     const parsedRadius = this.parseRadius(radius);
 
     return this.cafesService.findNearby(parsedLat, parsedLng, parsedRadius);
+  }
+
+  @Get(':id')
+  async getById(@Param('id') id: string) {
+    if (!PLACE_ID_PATTERN.test(id)) {
+      throw new BadRequestException('"id" düzgün deyil');
+    }
+
+    return this.cafesService.findById(id);
   }
 
   private parseCoordinate(

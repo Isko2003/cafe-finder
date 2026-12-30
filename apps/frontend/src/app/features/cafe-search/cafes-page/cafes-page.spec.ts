@@ -1,5 +1,6 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { Cafe } from '../../../core/cafes/cafe.model';
 import { CafesService } from '../../../core/cafes/cafes.service';
@@ -9,6 +10,7 @@ describe('CafesPage', () => {
   let succeed: PositionCallback;
   let fail: PositionErrorCallback;
   let responses: Subject<Cafe[]>[];
+  let queryParams: Record<string, string>;
   const findNearby = vi.fn();
 
   const position = { coords: { latitude: 40.5, longitude: 49.9 } } as GeolocationPosition;
@@ -16,6 +18,7 @@ describe('CafesPage', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     responses = [];
+    queryParams = {};
     findNearby.mockReset();
     findNearby.mockImplementation(() => {
       const response = new Subject<Cafe[]>();
@@ -35,7 +38,14 @@ describe('CafesPage', () => {
 
     TestBed.configureTestingModule({
       imports: [CafesPage],
-      providers: [{ provide: CafesService, useValue: { findNearby } }],
+      providers: [
+        provideRouter([]),
+        { provide: CafesService, useValue: { findNearby } },
+        {
+          provide: ActivatedRoute,
+          useFactory: () => ({ snapshot: { queryParamMap: convertToParamMap(queryParams) } }),
+        },
+      ],
     }).overrideComponent(CafesPage, {
       set: { imports: [], schemas: [NO_ERRORS_SCHEMA] },
     });
@@ -88,5 +98,40 @@ describe('CafesPage', () => {
 
     expect(responses[0].observed).toBe(false);
     expect(responses[1].observed).toBe(true);
+  });
+
+  it('restores filters from the URL', () => {
+    queryParams = { q: 'abc', sort: 'name', radius: '500' };
+    const element: HTMLElement = render().nativeElement;
+    succeed(position);
+
+    expect(element.querySelector('input')?.value).toBe('abc');
+    expect(element.querySelector('select')?.value).toBe('name');
+    expect(findNearby).toHaveBeenCalledWith(40.5, 49.9, 500);
+  });
+
+  it('ignores a radius that is not offered', () => {
+    queryParams = { radius: '999999' };
+    render();
+    succeed(position);
+
+    expect(findNearby).toHaveBeenCalledWith(40.5, 49.9, 1500);
+  });
+
+  it('writes a changed radius to the URL', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const element: HTMLElement = render().nativeElement;
+    const radiusSelect = element.querySelectorAll('select')[1];
+
+    radiusSelect.value = '2000';
+    radiusSelect.dispatchEvent(new Event('change'));
+
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        queryParams: { q: null, sort: null, radius: 2000 },
+        replaceUrl: true,
+      }),
+    );
   });
 });

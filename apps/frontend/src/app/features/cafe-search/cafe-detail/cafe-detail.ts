@@ -1,8 +1,9 @@
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Cafe } from '../../../core/cafes/cafe.model';
 
 @Component({
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-cafe-detail',
   styleUrl: './cafe-detail.css',
   templateUrl: './cafe-detail.html',

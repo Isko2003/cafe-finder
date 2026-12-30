@@ -1,0 +1,58 @@
+<section class="mx-auto max-w-3xl px-5 py-12 sm:px-8">
+  <a
+    routerLink="/cafes"
+    queryParamsHandling="preserve"
+    class="font-body text-sm font-semibold text-copper-deep underline"
+    >← Kafelərə qayıt</a
+  >
+
+  <div aria-live="polite" class="mt-6">
+    @switch (status()) {
+      @case ('loading') {
+        <p class="font-body text-ink-soft">Kafe yüklənir...</p>
+      }
+      @case ('notFound') {
+        <h1 class="font-display text-3xl font-semibold text-ink">Kafe tapılmadı</h1>
+      }
+      @case ('error') {
+        <p class="font-body text-pomegranate">Kafe yüklənə bilmədi.</p>
+        <button
+          type="button"
+          class="mt-3 font-body text-sm font-semibold text-ink underline"
+          (click)="load()"
+        >
+          Yenidən cəhd et
+        </button>
+      }
+      @case ('ready') {
+        <h1 class="font-display text-3xl font-semibold text-ink">{{ cafe()?.name }}</h1>
+        <p class="mt-3 font-body text-ink-soft">{{ cafe()?.address }}</p>
+
+        @if (cafe()?.phone; as phone) {
+          <p class="mt-3 font-body">
+            <a [href]="'tel:' + phone" class="text-ink underline">{{ phone }}</a>
+          </p>
+        }
+        @if (website(); as url) {
+          <p class="mt-3 font-body">
+            <a [href]="url" target="_blank" rel="noopener noreferrer" class="text-ink underline"
+              >Vebsayt</a
+            >
+          </p>
+        }
+        @if (cafe()?.openingHours; as hours) {
+          <p class="mt-3 font-body text-ink-soft">İş saatları: {{ hours }}</p>
+        }
+
+        <button
+          type="button"
+          class="mt-6 rounded-full bg-night px-5 py-2 font-body text-sm font-semibold text-paper hover:bg-night-soft"
+          (click)="share()"
+        >
+          Paylaş
+        </button>
+        <p class="mt-2 font-body text-sm text-ink-soft">{{ shareMessage() }}</p>
+      }
+    }
+  </div>
+</section>

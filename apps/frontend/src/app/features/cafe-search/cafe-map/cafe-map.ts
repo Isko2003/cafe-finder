@@ -5,6 +5,7 @@ import {
   ElementRef,
   input,
   OnDestroy,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -28,6 +29,8 @@ export class CafeMap implements AfterViewInit, OnDestroy {
   cafes = input<Cafe[]>([]);
 
   focusCafeId = input<string | null>(null);
+
+  cafeSelected = output<string>();
 
   protected readonly loadFailed = signal(false);
 
@@ -130,6 +133,12 @@ export class CafeMap implements AfterViewInit, OnDestroy {
         .setLngLat([cafe.lng, cafe.lat])
         .setPopup(popup)
         .addTo(this.map);
+
+      const element: HTMLElement = marker.getElement();
+      element.addEventListener('click', () => this.cafeSelected.emit(cafe.id));
+      element.addEventListener('keypress', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') this.cafeSelected.emit(cafe.id);
+      });
 
       this.cafeMarkers.push({ cafe, marker });
     }
