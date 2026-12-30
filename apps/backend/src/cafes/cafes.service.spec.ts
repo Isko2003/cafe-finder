@@ -1,7 +1,8 @@
+import { NotFoundException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { CafesService } from './cafes.service';
 
 const feature = {
@@ -64,5 +65,36 @@ describe('CafesService', () => {
     await service.findNearby(40.4, 49.8);
 
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('maps place details using the property coordinates', async () => {
+    const properties = {
+      feature_type: 'details',
+      place_id: 'abc',
+      name: 'Test',
+      formatted: 'Baku',
+      lat: 40.4,
+      lon: 49.8,
+    };
+    get.mockReturnValue(of({ data: { features: [{ properties }] } }));
+
+    await expect(service.findById('abc')).resolves.toMatchObject({
+      id: 'abc',
+      name: 'Test',
+      lat: 40.4,
+      lng: 49.8,
+    });
+  });
+
+  it('reports an invalid place id as not found', async () => {
+    get.mockReturnValue(throwError(() => ({ response: { status: 400 } })));
+
+    await expect(service.findById('abc')).rejects.toThrow(NotFoundException);
+  });
+
+  it('reports a response without details as not found', async () => {
+    get.mockReturnValue(of({ data: { features: [] } }));
+
+    await expect(service.findById('abc')).rejects.toThrow(NotFoundException);
   });
 });
