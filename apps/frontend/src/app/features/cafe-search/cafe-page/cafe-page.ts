@@ -5,13 +5,14 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Cafe } from '../../../core/cafes/cafe.model';
 import { CafesService } from '../../../core/cafes/cafes.service';
+import { OpenBadge } from '../../../shared/open-badge/open-badge';
 import { safeHttpUrl } from '../cafe-map/popup-content';
 
 type PageStatus = 'loading' | 'ready' | 'notFound' | 'error';
 
 @Component({
   selector: 'app-cafe-page',
-  imports: [RouterLink],
+  imports: [RouterLink, OpenBadge],
   templateUrl: './cafe-page.html',
 })
 export class CafePage implements OnInit {

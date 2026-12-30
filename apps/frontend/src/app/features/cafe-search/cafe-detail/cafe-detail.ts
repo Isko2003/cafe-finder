@@ -1,9 +1,10 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Cafe } from '../../../core/cafes/cafe.model';
+import { OpenBadge } from '../../../shared/open-badge/open-badge';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, OpenBadge],
   selector: 'app-cafe-detail',
   styleUrl: './cafe-detail.css',
   templateUrl: './cafe-detail.html',
