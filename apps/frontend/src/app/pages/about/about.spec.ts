@@ -1,21 +1,14 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { About } from './about';
 
 describe('About', () => {
-  let component: About;
-  let fixture: ComponentFixture<About>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [About],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(About);
-    component = fixture.componentInstance;
+  it('links to the contact page', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(About);
     await fixture.whenStable();
-  });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('a[href="/contact"]')).not.toBeNull();
   });
 });
