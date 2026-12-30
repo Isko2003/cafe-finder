@@ -22,6 +22,7 @@ export class CafePage implements OnInit {
 
   protected readonly status = signal<PageStatus>('loading');
   protected readonly cafe = signal<Cafe | null>(null);
+  protected readonly shareMessage = signal('');
   protected readonly website = computed(() => safeHttpUrl(this.cafe()?.website ?? null));
 
   ngOnInit(): void {
@@ -45,5 +46,23 @@ export class CafePage implements OnInit {
           this.status.set(notFound ? 'notFound' : 'error');
         },
       });
+  }
+
+  protected async share(): Promise<void> {
+    const url = `${location.origin}/cafes/${encodeURIComponent(this.id)}`;
+    this.shareMessage.set('');
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: this.cafe()?.name, url });
+        return;
+      }
+
+      await navigator.clipboard.writeText(url);
+      this.shareMessage.set('Link kopyalandı.');
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') return;
+      this.shareMessage.set('Linki kopyalamaq alınmadı. Ünvan sətrindən kopyala.');
+    }
   }
 }

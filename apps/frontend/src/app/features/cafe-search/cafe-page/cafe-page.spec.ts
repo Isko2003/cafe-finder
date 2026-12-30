@@ -8,6 +8,7 @@ import { CafePage } from './cafe-page';
 
 describe('CafePage', () => {
   const findById = vi.fn();
+  const writeText = vi.fn();
 
   const cafe = {
     id: 'abc',
@@ -23,6 +24,9 @@ describe('CafePage', () => {
   beforeEach(() => {
     findById.mockReset();
     findById.mockReturnValue(of(cafe));
+    writeText.mockReset();
+    writeText.mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 
     TestBed.configureTestingModule({
       providers: [
@@ -30,6 +34,10 @@ describe('CafePage', () => {
         { provide: CafesService, useValue: { findById } },
       ],
     });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'clipboard');
   });
 
   async function open() {
@@ -72,5 +80,29 @@ describe('CafePage', () => {
     harness.detectChanges();
 
     expect(element.textContent).toContain('Test Cafe');
+  });
+
+  it('copies the cafe link when sharing', async () => {
+    const { harness, element } = await open();
+
+    element.querySelector('button')?.click();
+
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(element.textContent).toContain('Link kopyalandı');
+    });
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/cafes/abc'));
+  });
+
+  it('explains when the link cannot be copied', async () => {
+    writeText.mockRejectedValue(new Error('denied'));
+    const { harness, element } = await open();
+
+    element.querySelector('button')?.click();
+
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(element.textContent).toContain('Linki kopyalamaq alınmadı');
+    });
   });
 });
