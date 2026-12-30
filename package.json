@@ -6,6 +6,9 @@
   ],
   "scripts": {
     "start:backend": "npm run start:dev --prefix apps/backend",
-    "start:frontend": "npm run start --prefix apps/frontend"
+    "start:frontend": "npm run start --prefix apps/frontend",
+    "build": "npm run build --workspaces",
+    "lint": "npm exec -w apps/backend -- eslint \"{src,test}/**/*.ts\"",
+    "test": "npm test -w apps/backend && npm run test:e2e -w apps/backend && npm test -w apps/frontend -- --watch=false"
   }
 }
