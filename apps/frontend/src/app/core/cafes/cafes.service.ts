@@ -14,4 +14,8 @@ export class CafesService {
       params: { lat, lng, radius },
     });
   }
+
+  findById(id: string): Observable<Cafe> {
+    return this.http.get<Cafe>(`${this.baseUrl}/${encodeURIComponent(id)}`);
+  }
 }

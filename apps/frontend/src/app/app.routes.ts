@@ -13,6 +13,12 @@ export const routes: Routes = [
     title: 'Kafelər — CafeFinder',
   },
   {
+    path: 'cafes/:id',
+    loadComponent: () =>
+      import('./features/cafe-search/cafe-page/cafe-page').then((m) => m.CafePage),
+    title: 'Kafe — CafeFinder',
+  },
+  {
     path: 'about',
     loadComponent: () => import('./pages/about/about').then((m) => m.About),
     title: 'Haqqımızda — CafeFinder',
