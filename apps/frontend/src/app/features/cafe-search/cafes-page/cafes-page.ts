@@ -1,5 +1,6 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CafeMap } from '../cafe-map/cafe-map';
 import { CafeDetail } from '../cafe-detail/cafe-detail';
@@ -12,6 +13,8 @@ type SortMode = 'distance' | 'name';
 
 const DEFAULT_CENTER: [number, number] = [49.8671, 40.4093];
 const LOCATION_TIMEOUT_MS = 10_000;
+const RADIUS_OPTIONS = [500, 1000, 1500, 2000, 3000];
+const DEFAULT_RADIUS = 1500;
 
 @Component({
   imports: [CafeMap, CafeDetail],
@@ -21,21 +24,26 @@ const LOCATION_TIMEOUT_MS = 10_000;
 })
 export class CafesPage implements OnInit {
   private readonly cafesService = inject(CafesService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly initialParams = this.route.snapshot.queryParamMap;
   private locationTimer?: ReturnType<typeof setTimeout>;
   private searchSubscription?: Subscription;
   private destroyed = false;
 
-  protected readonly radiusOptions = [500, 1000, 1500, 2000, 3000];
+  protected readonly radiusOptions = RADIUS_OPTIONS;
 
   protected readonly center = signal<[number, number]>(DEFAULT_CENTER);
   protected readonly cafes = signal<Cafe[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly locationStatus = signal<LocationStatus>('locating');
-  protected readonly radius = signal(1500);
+  protected readonly radius = signal(this.readRadius());
   protected readonly selectedCafeId = signal<string | null>(null);
-  protected readonly searchQuery = signal('');
-  protected readonly sortMode = signal<SortMode>('distance');
+  protected readonly searchQuery = signal(this.initialParams.get('q') ?? '');
+  protected readonly sortMode = signal<SortMode>(
+    this.initialParams.get('sort') === 'name' ? 'name' : 'distance',
+  );
 
   protected readonly selectedCafe = computed<Cafe | null>(
     () => this.cafes().find((cafe) => cafe.id === this.selectedCafeId()) ?? null,
@@ -101,6 +109,7 @@ export class CafesPage implements OnInit {
     const parsed = Number(value);
     if (Number.isFinite(parsed)) {
       this.radius.set(parsed);
+      this.updateUrl();
       this.search();
     }
   }
@@ -115,10 +124,12 @@ export class CafesPage implements OnInit {
 
   protected onSearchInput(value: string): void {
     this.searchQuery.set(value);
+    this.updateUrl();
   }
 
   protected onSortChange(value: string): void {
     this.sortMode.set(value === 'name' ? 'name' : 'distance');
+    this.updateUrl();
   }
 
   protected formatDistanceM(metres: number): string {
@@ -131,6 +142,23 @@ export class CafesPage implements OnInit {
 
   protected retry(): void {
     this.search();
+  }
+
+  private readRadius(): number {
+    const radius = Number(this.initialParams.get('radius'));
+    return RADIUS_OPTIONS.includes(radius) ? radius : DEFAULT_RADIUS;
+  }
+
+  private updateUrl(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        q: this.searchQuery().trim() || null,
+        sort: this.sortMode() === 'name' ? 'name' : null,
+        radius: this.radius() === DEFAULT_RADIUS ? null : this.radius(),
+      },
+      replaceUrl: true,
+    });
   }
 
   private useFallbackLocation(): void {
