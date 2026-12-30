@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CafeMap } from './cafe-map';
+import { MapLibreLoader } from './map-loader';
 
 describe('CafeMap', () => {
   const remove = vi.fn();
+  const load = vi.fn();
   let handlers: Record<string, () => void>;
   let markers: FakeMarker[];
 
@@ -73,29 +75,36 @@ describe('CafeMap', () => {
     remove.mockReset();
     handlers = {};
     markers = [];
-    vi.stubGlobal('maplibregl', {
+    load.mockReset();
+    load.mockResolvedValue({
       Map: FakeMap,
       Marker: FakeMarker,
       Popup: FakePopup,
       NavigationControl: class {},
     });
+    TestBed.configureTestingModule({
+      providers: [{ provide: MapLibreLoader, useValue: { load } }],
+    });
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => vi.useRealTimers());
 
-  function render(): ComponentFixture<CafeMap> {
+  function create(): ComponentFixture<CafeMap> {
     const fixture = TestBed.createComponent(CafeMap);
     fixture.componentRef.setInput('center', [49.8, 40.4]);
-    fixture.detectChanges();
     fixture.detectChanges();
     return fixture;
   }
 
-  function renderLoadedWithCafe(): { selected: string[]; marker: HTMLElement } {
-    const fixture = render();
+  async function render(): Promise<ComponentFixture<CafeMap>> {
+    const fixture = create();
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  async function renderLoadedWithCafe() {
+    const fixture = await render();
     const selected: string[] = [];
     fixture.componentInstance.cafeSelected.subscribe((id) => selected.push(id));
     fixture.componentRef.setInput('cafes', [cafe]);
@@ -106,38 +115,47 @@ describe('CafeMap', () => {
     return { selected, marker: marker.element };
   }
 
-  it('removes the map when destroyed', () => {
-    render().destroy();
+  it('removes the map when destroyed', async () => {
+    (await render()).destroy();
 
     expect(remove).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a message when the map library is missing', () => {
-    vi.stubGlobal('maplibregl', undefined);
+  it('does not create a map when destroyed while loading', async () => {
+    create().destroy();
+    await vi.advanceTimersByTimeAsync(0);
 
-    expect(render().nativeElement.textContent).toContain('Xəritə yüklənmədi');
+    expect(handlers['load']).toBeUndefined();
   });
 
-  it('shows a message when the map does not load in time', () => {
-    const fixture = render();
+  it('shows a message when the map library cannot load', async () => {
+    load.mockRejectedValue(new Error('offline'));
+
+    const fixture = await render();
+
+    expect(fixture.nativeElement.textContent).toContain('Xəritə yüklənmədi');
+  });
+
+  it('shows a message when the map does not load in time', async () => {
+    const fixture = await render();
     expect(fixture.nativeElement.textContent).not.toContain('Xəritə yüklənmədi');
 
-    vi.advanceTimersByTime(15_000);
+    await vi.advanceTimersByTimeAsync(15_000);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Xəritə yüklənmədi');
   });
 
-  it('reports the cafe when its marker is clicked', () => {
-    const { selected, marker } = renderLoadedWithCafe();
+  it('reports the cafe when its marker is clicked', async () => {
+    const { selected, marker } = await renderLoadedWithCafe();
 
     marker.click();
 
     expect(selected).toEqual(['abc']);
   });
 
-  it('reports the cafe when Enter is pressed on its marker', () => {
-    const { selected, marker } = renderLoadedWithCafe();
+  it('reports the cafe when Enter is pressed on its marker', async () => {
+    const { selected, marker } = await renderLoadedWithCafe();
 
     marker.dispatchEvent(new KeyboardEvent('keypress', { key: 'Enter' }));
 
