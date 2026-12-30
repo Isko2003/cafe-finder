@@ -3,6 +3,7 @@ import {
   Component,
   effect,
   ElementRef,
+  inject,
   input,
   OnDestroy,
   output,
@@ -10,9 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Cafe } from '../../../core/cafes/cafe.model';
+import { MapLibreLoader } from './map-loader';
 import { buildPopupContent } from './popup-content';
-
-declare const maplibregl: any;
 
 const MAP_LOAD_TIMEOUT_MS = 15_000;
 
@@ -34,10 +34,13 @@ export class CafeMap implements AfterViewInit, OnDestroy {
 
   protected readonly loadFailed = signal(false);
 
+  private readonly loader = inject(MapLibreLoader);
+  private maplibre: any;
   private map: any;
   private userMarker: any;
   private cafeMarkers: Array<{ cafe: Cafe; marker: any }> = [];
   private loadTimer?: ReturnType<typeof setTimeout>;
+  private destroyed = false;
   private readonly mapReady = signal(false);
 
   constructor() {
@@ -49,7 +52,7 @@ export class CafeMap implements AfterViewInit, OnDestroy {
       this.map.setZoom(14);
 
       this.userMarker?.remove();
-      this.userMarker = new maplibregl.Marker({ color: '#c17817' })
+      this.userMarker = new this.maplibre.Marker({ color: '#c17817' })
         .setLngLat([lng, lat])
         .addTo(this.map);
     });
@@ -78,15 +81,24 @@ export class CafeMap implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    if (typeof maplibregl === 'undefined') {
-      this.loadFailed.set(true);
-      return;
-    }
+    void this.initMap();
+  }
 
-    const [lng, lat] = this.center();
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    clearTimeout(this.loadTimer);
+    this.map?.remove();
+  }
+
+  private async initMap(): Promise<void> {
+    this.loadTimer = setTimeout(() => this.loadFailed.set(true), MAP_LOAD_TIMEOUT_MS);
 
     try {
-      this.map = new maplibregl.Map({
+      this.maplibre = await this.loader.load();
+      if (this.destroyed) return;
+
+      const [lng, lat] = this.center();
+      this.map = new this.maplibre.Map({
         container: this.mapContainer().nativeElement,
         style: 'https://tiles.openfreemap.org/styles/liberty',
         center: [lng, lat],
@@ -94,20 +106,19 @@ export class CafeMap implements AfterViewInit, OnDestroy {
       });
     } catch (error) {
       console.error('MAP ERROR:', error);
+      clearTimeout(this.loadTimer);
       this.loadFailed.set(true);
       return;
     }
 
-    this.loadTimer = setTimeout(() => this.loadFailed.set(true), MAP_LOAD_TIMEOUT_MS);
-
-    this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    this.map.addControl(new this.maplibre.NavigationControl({ showCompass: false }), 'top-right');
 
     this.map.on('load', () => {
       clearTimeout(this.loadTimer);
       this.loadFailed.set(false);
 
       const [currentLng, currentLat] = this.center();
-      this.userMarker = new maplibregl.Marker({ color: '#c17817' })
+      this.userMarker = new this.maplibre.Marker({ color: '#c17817' })
         .setLngLat([currentLng, currentLat])
         .addTo(this.map);
       this.renderCafeMarkers(this.cafes());
@@ -117,19 +128,14 @@ export class CafeMap implements AfterViewInit, OnDestroy {
     this.map.on('error', (e: any) => console.error('MAP ERROR:', e));
   }
 
-  ngOnDestroy(): void {
-    clearTimeout(this.loadTimer);
-    this.map?.remove();
-  }
-
   private renderCafeMarkers(cafes: Cafe[]): void {
     this.cafeMarkers.forEach((entry) => entry.marker.remove());
     this.cafeMarkers = [];
 
     for (const cafe of cafes) {
-      const popup = new maplibregl.Popup({ offset: 20 }).setDOMContent(buildPopupContent(cafe));
+      const popup = new this.maplibre.Popup({ offset: 20 }).setDOMContent(buildPopupContent(cafe));
 
-      const marker = new maplibregl.Marker({ color: '#8a2e3b' })
+      const marker = new this.maplibre.Marker({ color: '#8a2e3b' })
         .setLngLat([cafe.lng, cafe.lat])
         .setPopup(popup)
         .addTo(this.map);
