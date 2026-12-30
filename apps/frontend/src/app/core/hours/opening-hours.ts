@@ -3,7 +3,7 @@ export type OpenStatus = 'open' | 'closed' | 'unknown';
 const DAY_CODES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
 
 function toMondayFirstIndex(jsDay: number): number {
-  return (jsDay + 6) & 7;
+  return (jsDay + 6) % 7;
 }
 
 function parseDayToken(token: string): number[] | null {
@@ -108,7 +108,8 @@ export function getOpenStatus(raw: string | null | undefined, now: Date = new Da
   const yesterdayIndex = (todayIndex + 6) % 7;
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
-  let status: OpenStatus = 'unknown';
+  const isFullyParsed = rules.every((rule) => rule !== null);
+  let status: OpenStatus = isFullyParsed ? 'closed' : 'unknown';
 
   for (const rule of rules) {
     if (!rule || rule.isClosed || !rule.days.includes(yesterdayIndex)) continue;

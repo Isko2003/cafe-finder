@@ -47,4 +47,9 @@ describe('getOpenStatus', () => {
     expect(getOpenStatus('PH off')).toBe('unknown');
     expect(getOpenStatus('sunrise-sunset')).toBe('unknown');
   });
+  it('recognizes every weekday', () => {
+    ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach((day, offset) => {
+      expect(getOpenStatus(`${day} 09:00-18:00`, at(offset, 10, 0))).toBe('open');
+    });
+  });
 });

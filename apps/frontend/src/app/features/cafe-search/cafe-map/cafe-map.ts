@@ -4,6 +4,7 @@ import {
   effect,
   ElementRef,
   input,
+  OnDestroy,
   signal,
   viewChild,
 } from '@angular/core';
@@ -11,12 +12,15 @@ import { Cafe } from '../../../core/cafes/cafe.model';
 import { buildPopupContent } from './popup-content';
 
 declare const maplibregl: any;
+
+const MAP_LOAD_TIMEOUT_MS = 15_000;
+
 @Component({
   selector: 'app-cafe-map',
   styleUrl: './cafe-map.css',
   templateUrl: './cafe-map.html',
 })
-export class CafeMap implements AfterViewInit {
+export class CafeMap implements AfterViewInit, OnDestroy {
   mapContainer = viewChild.required<ElementRef>('mapContainer');
 
   center = input.required<[number, number]>();
@@ -25,9 +29,12 @@ export class CafeMap implements AfterViewInit {
 
   focusCafeId = input<string | null>(null);
 
+  protected readonly loadFailed = signal(false);
+
   private map: any;
   private userMarker: any;
   private cafeMarkers: Array<{ cafe: Cafe; marker: any }> = [];
+  private loadTimer?: ReturnType<typeof setTimeout>;
   private readonly mapReady = signal(false);
 
   constructor() {
@@ -68,18 +75,34 @@ export class CafeMap implements AfterViewInit {
   }
 
   ngAfterViewInit(): void {
+    if (typeof maplibregl === 'undefined') {
+      this.loadFailed.set(true);
+      return;
+    }
+
     const [lng, lat] = this.center();
 
-    this.map = new maplibregl.Map({
-      container: this.mapContainer().nativeElement,
-      style: 'https://tiles.openfreemap.org/styles/liberty',
-      center: [lng, lat],
-      zoom: 12,
-    });
+    try {
+      this.map = new maplibregl.Map({
+        container: this.mapContainer().nativeElement,
+        style: 'https://tiles.openfreemap.org/styles/liberty',
+        center: [lng, lat],
+        zoom: 12,
+      });
+    } catch (error) {
+      console.error('MAP ERROR:', error);
+      this.loadFailed.set(true);
+      return;
+    }
+
+    this.loadTimer = setTimeout(() => this.loadFailed.set(true), MAP_LOAD_TIMEOUT_MS);
 
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
     this.map.on('load', () => {
+      clearTimeout(this.loadTimer);
+      this.loadFailed.set(false);
+
       const [currentLng, currentLat] = this.center();
       this.userMarker = new maplibregl.Marker({ color: '#c17817' })
         .setLngLat([currentLng, currentLat])
@@ -89,6 +112,11 @@ export class CafeMap implements AfterViewInit {
     });
 
     this.map.on('error', (e: any) => console.error('MAP ERROR:', e));
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.loadTimer);
+    this.map?.remove();
   }
 
   private renderCafeMarkers(cafes: Cafe[]): void {

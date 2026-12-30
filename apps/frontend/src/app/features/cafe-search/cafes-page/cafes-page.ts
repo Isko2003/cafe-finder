@@ -1,5 +1,6 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription } from 'rxjs';
 import { CafeMap } from '../cafe-map/cafe-map';
 import { CafeDetail } from '../cafe-detail/cafe-detail';
 import { CafesService } from '../../../core/cafes/cafes.service';
@@ -10,6 +11,7 @@ type LocationStatus = 'locating' | 'located' | 'fallback';
 type SortMode = 'distance' | 'name';
 
 const DEFAULT_CENTER: [number, number] = [49.8671, 40.4093];
+const LOCATION_TIMEOUT_MS = 10_000;
 
 @Component({
   imports: [CafeMap, CafeDetail],
@@ -19,12 +21,15 @@ const DEFAULT_CENTER: [number, number] = [49.8671, 40.4093];
 })
 export class CafesPage implements OnInit {
   private readonly cafesService = inject(CafesService);
+  private locationTimer?: ReturnType<typeof setTimeout>;
+  private searchSubscription?: Subscription;
+  private destroyed = false;
 
   protected readonly radiusOptions = [500, 1000, 1500, 2000, 3000];
 
   protected readonly center = signal<[number, number]>(DEFAULT_CENTER);
   protected readonly cafes = signal<Cafe[]>([]);
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly locationStatus = signal<LocationStatus>('locating');
   protected readonly radius = signal(1500);
@@ -58,15 +63,27 @@ export class CafesPage implements OnInit {
     this.visibleCafes().map((entry) => entry.cafe),
   );
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(this.locationTimer);
+      this.searchSubscription?.unsubscribe();
+    });
+  }
+
   ngOnInit(): void {
     if (!navigator.geolocation) {
-      this.locationStatus.set('fallback');
-      this.search();
+      this.useFallbackLocation();
       return;
     }
 
+    this.locationTimer = setTimeout(() => this.useFallbackLocation(), LOCATION_TIMEOUT_MS);
+
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (this.destroyed) return;
+        clearTimeout(this.locationTimer);
+
         const { longitude, latitude } = position.coords;
         this.center.set([longitude, latitude]);
         this.locationStatus.set('located');
@@ -74,9 +91,9 @@ export class CafesPage implements OnInit {
       },
       (geoError) => {
         console.warn('Geolocation rədd edildi və ya alınmadı:', geoError.message);
-        this.locationStatus.set('fallback');
-        this.search();
+        if (!this.destroyed) this.useFallbackLocation();
       },
+      { timeout: LOCATION_TIMEOUT_MS },
     );
   }
 
@@ -116,13 +133,22 @@ export class CafesPage implements OnInit {
     this.search();
   }
 
+  private useFallbackLocation(): void {
+    clearTimeout(this.locationTimer);
+    if (this.locationStatus() !== 'locating') return;
+
+    this.locationStatus.set('fallback');
+    this.search();
+  }
+
   private search(): void {
     const [lng, lat] = this.center();
 
+    this.searchSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
 
-    this.cafesService.findNearby(lat, lng, this.radius()).subscribe({
+    this.searchSubscription = this.cafesService.findNearby(lat, lng, this.radius()).subscribe({
       next: (cafes) => {
         this.loading.set(false);
         this.cafes.set(cafes);
